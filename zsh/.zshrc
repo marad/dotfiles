@@ -30,6 +30,7 @@ export TERMINAL=alacritty
 
 # --- Chi ---
 export CHI_HOME="$HOME/.chi"
+export PATH="$CHI_HOME/bin:$PATH"
 
 # --- History ---
 HISTFILE=~/.zsh_history
