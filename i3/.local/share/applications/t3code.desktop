@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=T3 Code
+Comment=AI coding agent GUI
+Exec=t3code %U
+Icon=com.t3tools.T3Code
+Terminal=false
+Categories=Development;

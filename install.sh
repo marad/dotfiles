@@ -99,6 +99,7 @@ else
     backup_if_exists "$HOME/.config/i3"
     backup_if_exists "$HOME/.config/hypr"
     backup_if_exists "$HOME/.config/waybar"
+    backup_if_exists "$HOME/.local/share/applications/t3code.desktop"
 fi
 
 # --- Ensure directories exist (prevent stow from symlinking whole dirs) ---
@@ -147,6 +148,7 @@ if [ "$OS" == "macos" ]; then
     echo "  Stowing linearmouse..."
     stow --restow --target="$HOME" linearmouse
 else
+    mkdir -p "$HOME/.local/share/applications"
     mkdir -p "$HOME/.config/alacritty"
     echo "  Stowing alacritty..."
     stow --restow --target="$HOME" alacritty
@@ -238,6 +240,10 @@ if ! command -v node &>/dev/null; then
         fi
         nvm install node
     fi
+fi
+
+if [ ! -x "$HOME/.local/bin/agy" ]; then
+    curl -fsSL https://antigravity.google/cli/install.sh | bash
 fi
 
 echo "Installing the official Herdr skill (v0.7.5)..."
