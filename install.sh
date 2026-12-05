@@ -251,6 +251,12 @@ npx --yes skills@latest add \
     https://raw.githubusercontent.com/herdrdev/herdr/v0.7.5/SKILL.md \
     --global --agent claude-code codex pi --yes
 
+echo "Installing grill-docs (with its dependencies elicit and domain-modeling)..."
+npx --yes skills@latest add marad/skills --skill grill-docs elicit \
+    --global --agent claude-code codex pi --yes
+npx --yes skills@latest add mattpocock/skills --skill domain-modeling \
+    --global --agent claude-code codex pi --yes
+
 check_command podman
 
 if [ ! -f "$HOME/.codex/auth.json" ] && [ ! -f "$WORKFLOWS_DIR/.sandcastle/codex-auth.json" ]; then
