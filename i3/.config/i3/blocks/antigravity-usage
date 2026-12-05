@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
 # i3blocks: Google Antigravity quota usage (Gemini + 3P, 5h + weekly).
-# Reads the OAuth access token that `agy` / Antigravity stores in the system
-# keyring (service=gemini) and queries the Cloud Code quota summary endpoint.
-# Results are cached for $ANTIGRAVITY_USAGE_TTL seconds.
+# Runs `agy usage --json` and caches the parsed buckets for $ANTIGRAVITY_USAGE_TTL seconds.
 #
-# Requires `markup=pango` on this i3blocks block and `secret-tool` (libsecret).
+# Requires `markup=pango` on this i3blocks block, `agy` CLI, and `jq`.
 #
 # Configuration (environment variables):
 #   ANTIGRAVITY_USAGE_TTL        seconds between live refreshes (default 120)
+#   ANTIGRAVITY_USAGE_BIN        path to `agy` binary           (default PATH or ~/.local/bin/agy)
 #   ANTIGRAVITY_USAGE_LABEL      prefix icon shown in the bar   (default Google icon)
 #   ANTIGRAVITY_USAGE_BAR_WIDTH  bar width in cells             (default 4)
 #   ANTIGRAVITY_USAGE_WARN       used percent for yellow        (default 70)
@@ -17,16 +16,17 @@ set -uo pipefail
 
 pgrep -x agy >/dev/null 2>&1 || pgrep -x antigravity >/dev/null 2>&1 || { printf $'\u200b\n\u200b\n'; exit 0; }
 
-SCOPE_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/antigravity/credential-user-scope"
+AGY_BIN="${ANTIGRAVITY_USAGE_BIN:-$(command -v agy 2>/dev/null || printf '%s/.local/bin/agy' "$HOME")}"
 CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/i3-antigravity-status"
 CACHE="$CACHE_DIR/usage.json"
+LAST_TRY="$CACHE_DIR/last_try"
 TTL="${ANTIGRAVITY_USAGE_TTL:-120}"
+RETRY_TTL="${ANTIGRAVITY_USAGE_RETRY_TTL:-30}"
 LABEL="${ANTIGRAVITY_USAGE_LABEL:-$'\uf1a0'}"
 ICON="<span font_family=\"Symbols Nerd Font\">$LABEL</span>"
 BAR_WIDTH="${ANTIGRAVITY_USAGE_BAR_WIDTH:-4}"
 WARN="${ANTIGRAVITY_USAGE_WARN:-70}"
 CRIT="${ANTIGRAVITY_USAGE_CRIT:-90}"
-USER_AGENT="${ANTIGRAVITY_USAGE_UA:-antigravity/2.28.0 linux/amd64}"
 
 FILL_OK="${ANTIGRAVITY_USAGE_FILL_OK:-#98C379}"
 FILL_WARN="${ANTIGRAVITY_USAGE_FILL_WARN:-#E5C07B}"
@@ -42,41 +42,20 @@ now=$(date +%s)
 fetched=$(stat -c %Y "$CACHE" 2>/dev/null || echo 0)
 stale=0
 
-lookup_token() {
-  command -v secret-tool >/dev/null 2>&1 || return 1
-  local raw="" scope="" user
-  if [[ -r "$SCOPE_FILE" ]]; then
-    scope=$(tr -d '[:space:]' <"$SCOPE_FILE" 2>/dev/null || true)
-  fi
-  for user in ${scope:+"antigravity-$scope"} "antigravity"; do
-    raw=$(secret-tool lookup service gemini username "$user" 2>/dev/null) || raw=""
-    if [[ -n "$raw" ]]; then
-      jq -r '.token.access_token // .access_token // empty' <<<"$raw" 2>/dev/null && return 0
-    fi
-  done
-  return 1
-}
-
 fetch_usage() {
-  local token tmp
-  token=$(lookup_token) || return 1
-  [[ -n "$token" ]] || return 1
+  local tmp
+  [[ -x "$AGY_BIN" ]] || return 1
   tmp=$(mktemp "$CACHE.tmp.XXXXXX") || return 1
 
-  if curl -fsS --max-time 8 \
-      https://daily-cloudcode-pa.googleapis.com/v1internal:retrieveUserQuotaSummary \
-      -H "Authorization: Bearer $token" \
-      -H 'Content-Type: application/json' \
-      -H "User-Agent: $USER_AGENT" \
-      -d '{}' 2>/dev/null \
-    | jq -e '{
+  if timeout 20 "$AGY_BIN" usage --json 2>/dev/null \
+    | jq -e 'select(.status == "SUCCESS") | {
         buckets: (
-          [(.groups // [])[] | (.buckets // [])[] | select(.bucketId != null) | {
-            key: .bucketId,
+          [(.command.data.groups // [])[] | (.buckets // [])[] | select(.id != null and .remaining_fraction != null) | {
+            key: .id,
             value: {
-              used: ([(1 - (.remainingFraction // 0)) * 100, 0] | max | [., 100] | min),
+              used: ([(1 - .remaining_fraction) * 100, 0] | max | [., 100] | min),
               window: (.window // ""),
-              reset: (.resetTime // "")
+              reset: (.reset_time // "")
             }
           }] | from_entries
         )
@@ -91,7 +70,13 @@ fetch_usage() {
 }
 
 if (( now - fetched >= TTL )); then
-  fetch_usage || { [[ -f "$CACHE" ]] && stale=1; }
+  last_try=$(stat -c %Y "$LAST_TRY" 2>/dev/null || echo 0)
+  if (( now - last_try >= RETRY_TTL )); then
+    touch "$LAST_TRY"
+    fetch_usage || { [[ -f "$CACHE" ]] && stale=1; }
+  else
+    [[ -f "$CACHE" ]] && stale=1
+  fi
 fi
 
 if [[ ! -f "$CACHE" ]]; then
