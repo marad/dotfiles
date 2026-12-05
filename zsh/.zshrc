@@ -28,6 +28,9 @@ fi
 export EDITOR=nvim
 export TERMINAL=alacritty
 
+# --- Chi ---
+export CHI_HOME="$HOME/.chi"
+
 # --- History ---
 HISTFILE=~/.zsh_history
 HISTSIZE=10000
