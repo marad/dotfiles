@@ -3,4 +3,4 @@
 DATE=$(date '+%Y-%m-%d')
 TIME=$(date '+%H:%M:%S')
 
-echo "  $DATE    $TIME"
+echo " $DATE $TIME"

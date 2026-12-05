@@ -1,0 +1,193 @@
+#!/usr/bin/env bash
+# i3blocks: Google Antigravity quota usage (Gemini + 3P, 5h + weekly).
+# Reads the OAuth access token that `agy` / Antigravity stores in the system
+# keyring (service=gemini) and queries the Cloud Code quota summary endpoint.
+# Results are cached for $ANTIGRAVITY_USAGE_TTL seconds.
+#
+# Requires `markup=pango` on this i3blocks block and `secret-tool` (libsecret).
+#
+# Configuration (environment variables):
+#   ANTIGRAVITY_USAGE_TTL        seconds between live refreshes (default 120)
+#   ANTIGRAVITY_USAGE_LABEL      prefix icon shown in the bar   (default Google icon)
+#   ANTIGRAVITY_USAGE_BAR_WIDTH  bar width in cells             (default 4)
+#   ANTIGRAVITY_USAGE_WARN       used percent for yellow        (default 70)
+#   ANTIGRAVITY_USAGE_CRIT       used percent for red           (default 90)
+
+set -uo pipefail
+
+pgrep -x agy >/dev/null 2>&1 || pgrep -x antigravity >/dev/null 2>&1 || { printf $'\u200b\n\u200b\n'; exit 0; }
+
+SCOPE_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/antigravity/credential-user-scope"
+CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/i3-antigravity-status"
+CACHE="$CACHE_DIR/usage.json"
+TTL="${ANTIGRAVITY_USAGE_TTL:-120}"
+LABEL="${ANTIGRAVITY_USAGE_LABEL:-$'\uf1a0'}"
+ICON="<span font_family=\"Symbols Nerd Font\">$LABEL</span>"
+BAR_WIDTH="${ANTIGRAVITY_USAGE_BAR_WIDTH:-4}"
+WARN="${ANTIGRAVITY_USAGE_WARN:-70}"
+CRIT="${ANTIGRAVITY_USAGE_CRIT:-90}"
+USER_AGENT="${ANTIGRAVITY_USAGE_UA:-antigravity/2.28.0 linux/amd64}"
+
+FILL_OK="${ANTIGRAVITY_USAGE_FILL_OK:-#98C379}"
+FILL_WARN="${ANTIGRAVITY_USAGE_FILL_WARN:-#E5C07B}"
+FILL_CRIT="${ANTIGRAVITY_USAGE_FILL_CRIT:-#E06C75}"
+TRACK="${ANTIGRAVITY_USAGE_TRACK:-#3A3F4B}"
+MARKER="${ANTIGRAVITY_USAGE_MARKER:-#61AFEF}"
+TEXT="${ANTIGRAVITY_USAGE_TEXT:-#ABB2BF}"
+STALE="${ANTIGRAVITY_USAGE_STALE:-#606060}"
+
+mkdir -p "$CACHE_DIR"
+chmod 700 "$CACHE_DIR"
+now=$(date +%s)
+fetched=$(stat -c %Y "$CACHE" 2>/dev/null || echo 0)
+stale=0
+
+lookup_token() {
+  command -v secret-tool >/dev/null 2>&1 || return 1
+  local raw="" scope="" user
+  if [[ -r "$SCOPE_FILE" ]]; then
+    scope=$(tr -d '[:space:]' <"$SCOPE_FILE" 2>/dev/null || true)
+  fi
+  for user in ${scope:+"antigravity-$scope"} "antigravity"; do
+    raw=$(secret-tool lookup service gemini username "$user" 2>/dev/null) || raw=""
+    if [[ -n "$raw" ]]; then
+      jq -r '.token.access_token // .access_token // empty' <<<"$raw" 2>/dev/null && return 0
+    fi
+  done
+  return 1
+}
+
+fetch_usage() {
+  local token tmp
+  token=$(lookup_token) || return 1
+  [[ -n "$token" ]] || return 1
+  tmp=$(mktemp "$CACHE.tmp.XXXXXX") || return 1
+
+  if curl -fsS --max-time 8 \
+      https://daily-cloudcode-pa.googleapis.com/v1internal:retrieveUserQuotaSummary \
+      -H "Authorization: Bearer $token" \
+      -H 'Content-Type: application/json' \
+      -H "User-Agent: $USER_AGENT" \
+      -d '{}' 2>/dev/null \
+    | jq -e '{
+        buckets: (
+          [(.groups // [])[] | (.buckets // [])[] | select(.bucketId != null) | {
+            key: .bucketId,
+            value: {
+              used: ([(1 - (.remainingFraction // 0)) * 100, 0] | max | [., 100] | min),
+              window: (.window // ""),
+              reset: (.resetTime // "")
+            }
+          }] | from_entries
+        )
+      } | select((.buckets | length) > 0)' >"$tmp"; then
+    chmod 600 "$tmp"
+    mv "$tmp" "$CACHE"
+    return 0
+  fi
+
+  rm -f "$tmp"
+  return 1
+}
+
+if (( now - fetched >= TTL )); then
+  fetch_usage || { [[ -f "$CACHE" ]] && stale=1; }
+fi
+
+if [[ ! -f "$CACHE" ]]; then
+  echo "$ICON n/d"
+  echo "$ICON"
+  echo "$STALE"
+  exit 0
+fi
+
+fill_color() {
+  local used="$1"
+  if awk -v u="$used" -v c="$CRIT" 'BEGIN { exit !(u >= c) }'; then
+    printf '%s' "$FILL_CRIT"
+  elif awk -v u="$used" -v w="$WARN" 'BEGIN { exit !(u >= w) }'; then
+    printf '%s' "$FILL_WARN"
+  else
+    printf '%s' "$FILL_OK"
+  fi
+}
+
+elapsed_frac() {
+  local reset_iso="$1" len="$2" reset=0
+  if [[ -n "$reset_iso" ]]; then
+    reset=$(date -d "$reset_iso" +%s 2>/dev/null || echo 0)
+  fi
+  awk -v reset="$reset" -v len="$len" -v now="$now" 'BEGIN {
+    if (reset <= 0 || len <= 0) { print -1; exit }
+    remaining = reset - now
+    if (remaining < 0) remaining = 0
+    if (remaining > len) remaining = len
+    print (len - remaining) / len
+  }'
+}
+
+make_bar() {
+  local used="$1" elapsed="$2" fill="$3"
+  awk -v u="$used" -v e="$elapsed" -v w="$BAR_WIDTH" \
+      -v fc="$fill" -v ec="$TRACK" -v mc="$MARKER" 'BEGIN {
+    filled = int(u / 100 * w + 0.5)
+    if (filled > w) filled = w
+    if (filled < 0) filled = 0
+    marker = int(e * w)
+    if (marker >= w) marker = w - 1
+    for (i = 0; i < w; i++) {
+      background = i < filled ? fc : ec
+      if (e >= 0 && i == marker)
+        printf "<span background=\"%s\" foreground=\"%s\">▏</span>", background, mc
+      else
+        printf "<span background=\"%s\"> </span>", background
+    }
+  }'
+}
+
+render_group() {
+  local tag="$1" b5="$2" b7="$3"
+  local g_full="" g_short="" count=0
+  local spec id label len used reset percent color bar
+
+  for spec in "$b5:5h:18000" "$b7:7d:604800"; do
+    IFS=: read -r id label len <<<"$spec"
+    used=$(jq -r --arg id "$id" '.buckets[$id].used // empty' "$CACHE")
+    [[ -n "$used" ]] || continue
+    reset=$(jq -r --arg id "$id" '.buckets[$id].reset // ""' "$CACHE")
+    percent=$(awk -v u="$used" 'BEGIN { printf "%d", u + 0.5 }')
+    color=$(fill_color "$used")
+    bar=$(make_bar "$used" "$(elapsed_frac "$reset" "$len")" "$color")
+    g_full+=$(printf ' %s %s <span foreground="%s">%d%%</span>' "$label" "$bar" "$color" "$percent")
+    g_short+=$(printf '%s%d%%' "$([[ $count -eq 0 ]] && echo '' || echo '/')" "$percent")
+    ((count += 1))
+  done
+
+  (( count > 0 )) || return 1
+  GROUP_FULL=" $tag$g_full"
+  GROUP_SHORT=" $tag $g_short"
+  return 0
+}
+
+full=" $ICON"; short=" $ICON"; groups=0
+for grp in "G:gemini-5h:gemini-weekly" "3P:3p-5h:3p-weekly"; do
+  IFS=: read -r tag b5 b7 <<<"$grp"
+  if render_group "$tag" "$b5" "$b7"; then
+    (( groups > 0 )) && full+=" "
+    full+="$GROUP_FULL"
+    short+="$GROUP_SHORT"
+    ((groups += 1))
+  fi
+done
+
+if (( groups == 0 )); then
+  echo "$ICON n/d"
+  echo "$ICON"
+  echo "$STALE"
+  exit 0
+fi
+
+(( stale )) && full="${full/ $ICON/ $ICON·}"
+echo "$full"
+echo "$short"
+(( stale )) && echo "$STALE" || echo "$TEXT"

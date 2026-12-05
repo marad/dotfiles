@@ -6,12 +6,15 @@
 
 set -uo pipefail
 
+pgrep -x codex >/dev/null 2>&1 || { printf $'\u200b\n\u200b\n'; exit 0; }
+
 PI_AUTH="${OPENAI_USAGE_PI_AUTH:-${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/auth.json}"
 CODEX_AUTH="${OPENAI_USAGE_AUTH:-$HOME/.codex/auth.json}"
 CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/i3-openai-status"
 CACHE="$CACHE_DIR/usage.json"
 TTL="${OPENAI_USAGE_TTL:-120}"
-LABEL="${OPENAI_USAGE_LABEL:-OA}"
+LABEL="${OPENAI_USAGE_LABEL:-$'\uec81'}"
+ICON="<span font_family=\"Symbols Nerd Font\">$LABEL</span>"
 BAR_WIDTH="${OPENAI_USAGE_BAR_WIDTH:-8}"
 WARN="${OPENAI_USAGE_WARN:-70}"
 CRIT="${OPENAI_USAGE_CRIT:-90}"
@@ -65,8 +68,8 @@ if (( now - fetched >= TTL )); then
 fi
 
 if [[ ! -f "$CACHE" ]]; then
-  echo "$LABEL n/d"
-  echo "$LABEL"
+  echo "$ICON n/d"
+  echo "$ICON"
   echo "$STALE"
   exit 0
 fi
@@ -126,7 +129,7 @@ make_bar() {
   }'
 }
 
-full="$LABEL"; short="$LABEL"; windows=0
+full=" $ICON"; short=" $ICON"; windows=0
 for window in primary_window secondary_window; do
   used=$(jq -r ".rate_limit.$window.used_percent // empty" "$CACHE")
   [[ -n "$used" ]] || continue
@@ -142,13 +145,13 @@ for window in primary_window secondary_window; do
 done
 
 if (( windows == 0 )); then
-  echo "$LABEL n/d"
-  echo "$LABEL"
+  echo "$ICON n/d"
+  echo "$ICON"
   echo "$STALE"
   exit 0
 fi
 
-(( stale )) && full="${LABEL}·${full#"$LABEL"}"
+(( stale )) && full="${full/ $ICON/ $ICON·}"
 echo "$full"
 echo "$short"
 (( stale )) && echo "$STALE" || echo "$TEXT"

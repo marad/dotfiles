@@ -32,4 +32,4 @@ if response.status_code != 200:
 
 data = response.json()
 
-print(data['name'], str(data['main']['temp']) + '°C')
+print(str(data['main']['temp']) + '°C')

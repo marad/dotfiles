@@ -35,6 +35,7 @@
           - feh
           - picom
           - i3blocks
+          - libsecret-tools
           - waybar
           - grim
           - slurp
@@ -74,6 +75,32 @@
       loop:
         - JetBrainsMono
         - FiraCode
+
+    - name: Create symbols font directory
+      ansible.builtin.file:
+        path: "{{ ansible_env.HOME }}/.local/share/fonts/NerdFontsSymbolsOnly"
+        state: directory
+        mode: "0755"
+
+    - name: Download Nerd Fonts SymbolsOnly
+      ansible.builtin.get_url:
+        url: https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/NerdFontsSymbolsOnly.zip
+        dest: /tmp/nerd-fonts-symbols-3.5.1.zip
+        checksum: sha256:fdca3682534f6f65e1ccb2345b0362ccf67d9b8eca7c8025330946e93e2473bc
+        mode: "0644"
+
+    - name: Install Nerd Fonts SymbolsOnly
+      ansible.builtin.unarchive:
+        src: /tmp/nerd-fonts-symbols-3.5.1.zip
+        dest: "{{ ansible_env.HOME }}/.local/share/fonts/NerdFontsSymbolsOnly"
+        remote_src: true
+        include:
+          - SymbolsNerdFont-Regular.ttf
+
+    - name: Refresh font cache
+      ansible.builtin.command:
+        cmd: fc-cache -f "{{ ansible_env.HOME }}/.local/share/fonts/NerdFontsSymbolsOnly"
+      changed_when: false
 
     # Ghostty is not in the Ubuntu repos; this is the .deb build the upstream
     # docs point to. On Arch it is a stock package.

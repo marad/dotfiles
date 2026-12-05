@@ -22,7 +22,7 @@
 #
 # Configuration (environment variables):
 #   CLAUDE_USAGE_TTL        seconds between live refreshes   (default 120)
-#   CLAUDE_USAGE_LABEL      text prefix shown in the bar      (default "CC")
+#   CLAUDE_USAGE_LABEL      prefix shown in the bar            (default Claude icon)
 #   CLAUDE_USAGE_BAR_WIDTH  bar width in cells                (default 8)
 #   CLAUDE_CREDENTIALS      path to the credentials file      (default ~/.claude/.credentials.json)
 #   CLAUDE_USAGE_WARN       utilization fraction for yellow   (default 0.7)
@@ -32,11 +32,14 @@
 
 set -uo pipefail
 
+pgrep -x claude >/dev/null 2>&1 || { printf $'\u200b\n\u200b\n'; exit 0; }
+
 CRED="${CLAUDE_CREDENTIALS:-$HOME/.claude/.credentials.json}"
 CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/i3-claude-status"
 CACHE="$CACHE_DIR/usage.env"
 TTL="${CLAUDE_USAGE_TTL:-120}"
-LABEL="${CLAUDE_USAGE_LABEL:-CC}"
+LABEL="${CLAUDE_USAGE_LABEL:-$'\uec82'}"
+ICON="<span font_family=\"Symbols Nerd Font\">$LABEL</span>"
 WARN="${CLAUDE_USAGE_WARN:-0.7}"
 CRIT="${CLAUDE_USAGE_CRIT:-0.9}"
 BAR_WIDTH="${CLAUDE_USAGE_BAR_WIDTH:-8}"
@@ -157,8 +160,8 @@ make_bar() {
 # --- no data at all -------------------------------------------------------
 
 if [[ -z "$U5$U7" ]]; then
-  echo "$LABEL n/d"
-  echo "$LABEL"
+  echo "$ICON n/d"
+  echo "$ICON"
   echo "$STALE"
   exit 0
 fi
@@ -171,9 +174,9 @@ e5=$(elapsed_frac "$R5" "$WIN_5H"); e7=$(elapsed_frac "$R7" "$WIN_7D")
 bar5=$(make_bar "$U5" "$e5" "$fc5"); bar7=$(make_bar "$U7" "$e7" "$fc7")
 mark=""; (( stale )) && mark="·"   # trailing dot marks cached/stale data
 
-full=$(printf '%s%s 5h %s <span foreground="%s">%d%%</span>  7d %s <span foreground="%s">%d%%</span>' \
-  "$LABEL" "$mark" "$bar5" "$fc5" "$p5" "$bar7" "$fc7" "$p7")
-short="$LABEL ${p5}%/${p7}%"
+full=$(printf ' %s%s 5h %s <span foreground="%s">%d%%</span>  7d %s <span foreground="%s">%d%%</span>' \
+  "$ICON" "$mark" "$bar5" "$fc5" "$p5" "$bar7" "$fc7" "$p7")
+short=" $ICON ${p5}%/${p7}%"
 
 echo "$full"
 echo "$short"

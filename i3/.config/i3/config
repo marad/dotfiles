@@ -13,8 +13,10 @@ set $mod Mod4
 font pango:DejaVu Sans Mono 12
 
 # --- Autostart ---
+exec_always --no-startup-id echo "Xcursor.size: 24" | xrdb -merge
 exec --no-startup-id dex --autostart --environment i3
 exec --no-startup-id xss-lock --transfer-sleep-lock -- i3lock --nofork
+exec_always --no-startup-id xset s 300 5 && xset +dpms && xset dpms 0 0 600
 exec --no-startup-id nm-applet
 exec_always --no-startup-id setxkbmap -option ctrl:nocaps
 exec --no-startup-id gnome-settings-daemon
@@ -94,6 +96,10 @@ bindsym $mod+space focus mode_toggle
 bindsym $mod+a focus parent
 
 # --- Workspaces ---
+workspace 1 output primary
+workspace 2 output primary
+workspace 3 output primary
+
 bindsym $mod+1 workspace 1
 bindsym $mod+2 workspace 2
 bindsym $mod+3 workspace 3
@@ -193,7 +199,7 @@ bar {
     tray_padding 3
     height 32
     status_command i3blocks -c ~/.config/i3/i3blocks.conf
-    font pango:DejaVu Sans Mono, FontAwesome, Weather Icons 12
+    font pango:Symbols Nerd Font, DejaVu Sans Mono, JetBrainsMono Nerd Font, Weather Icons 12
 
     colors {
         background $bg-color
