@@ -257,6 +257,22 @@ npx --yes skills@latest add marad/skills --skill grill-docs elicit \
 npx --yes skills@latest add mattpocock/skills --skill domain-modeling \
     --global --agent claude-code codex pi antigravity --yes
 
+echo "Linking user skills for Antigravity..."
+antigravity_skills="$HOME/.gemini/config/skills"
+mkdir -p "$antigravity_skills"
+for skill_root in "$HOME/.agents/skills" "$HOME/.codex/skills" "$HOME/.claude/skills"; do
+    for skill in "$skill_root"/*; do
+        [ -d "$skill" ] || continue
+        find -L "$skill" -type f -name SKILL.md -print | while IFS= read -r skill_file; do
+            skill_dir="${skill_file%/SKILL.md}"
+            target="$antigravity_skills/${skill_dir##*/}"
+            if [ ! -e "$target" ] && [ ! -L "$target" ]; then
+                ln -s "$skill_dir" "$target"
+            fi
+        done
+    done
+done
+
 check_command podman
 
 if [ ! -f "$HOME/.codex/auth.json" ] && [ ! -f "$WORKFLOWS_DIR/.sandcastle/codex-auth.json" ]; then
