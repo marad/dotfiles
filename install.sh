@@ -253,9 +253,9 @@ npx --yes skills@latest add \
 
 echo "Installing grill-docs (with its dependencies elicit and domain-modeling)..."
 npx --yes skills@latest add marad/skills --skill grill-docs elicit \
-    --global --agent claude-code codex pi --yes
+    --global --agent claude-code codex pi antigravity --yes
 npx --yes skills@latest add mattpocock/skills --skill domain-modeling \
-    --global --agent claude-code codex pi --yes
+    --global --agent claude-code codex pi antigravity --yes
 
 check_command podman
 
