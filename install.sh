@@ -185,11 +185,6 @@ jq --arg perm 'Bash(gh pr merge *)' --arg rule "$claude_merge_rule" '
     | .autoMode.allow = ((.autoMode.allow // ["$defaults"]) | map(select(startswith("PR Merge:") | not)) + [$rule])
 ' "$claude_settings" > "$claude_settings.tmp" && mv "$claude_settings.tmp" "$claude_settings"
 
-# --- Poprawka Pi: ignorowanie klawiszy funkcyjnych protokołu Kitty ---
-if command -v pi &>/dev/null; then
-    bash "$DOTFILES_DIR/scripts/patch_pi_function_keys.sh"
-fi
-
 # --- Ansible (optional) ---
 read -p "Run Ansible playbook for $OS? [y/N] " -r
 if [[ $REPLY =~ ^[Yy]$ ]]; then
@@ -263,7 +258,7 @@ mkdir -p "$antigravity_skills"
 for skill_root in "$HOME/.agents/skills" "$HOME/.codex/skills" "$HOME/.claude/skills"; do
     for skill in "$skill_root"/*; do
         [ -d "$skill" ] || continue
-        find -L "$skill" -type f -name SKILL.md -print | while IFS= read -r skill_file; do
+        find -L "$skill" -name '.*' -prune -o -type f -name SKILL.md -print | while IFS= read -r skill_file; do
             skill_dir="${skill_file%/SKILL.md}"
             target="$antigravity_skills/${skill_dir##*/}"
             if [ ! -e "$target" ] && [ ! -L "$target" ]; then
