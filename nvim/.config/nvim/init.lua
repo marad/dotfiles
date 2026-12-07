@@ -72,6 +72,12 @@ vim.api.nvim_create_autocmd({"BufRead", "BufNewFile"}, {
   command = "nnoremap <C-R> :wa<cr>:!viro %<cr>",
 })
 
+vim.filetype.add({ extension = { chi = "chi" } })
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = "chi",
+  command = "nnoremap <buffer> <C-r> :w<cr>:!cd %:h && chi %:t<cr>",
+})
+
 local pairs = require("nvim-autopairs")
 pairs.get_rules("'")[1].not_filetypes = { "viro" }
 
