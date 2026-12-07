@@ -247,7 +247,9 @@ npx --yes skills@latest add \
     --global --agent claude-code codex pi --yes
 
 echo "Installing grill-docs (with its dependencies elicit and domain-modeling)..."
-npx --yes skills@latest add marad/skills --skill grill-docs elicit \
+npx --yes skills@latest remove grill-me grill-with-docs --global --yes
+rm -f "$HOME/.pi/agent/skills/grill-me" "$HOME/.pi/agent/skills/grill-with-docs"
+npx --yes skills@latest add marad/skills --skill grill-docs elicit grilling \
     --global --agent claude-code codex pi antigravity --yes
 npx --yes skills@latest add mattpocock/skills --skill domain-modeling \
     --global --agent claude-code codex pi antigravity --yes
