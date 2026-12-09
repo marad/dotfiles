@@ -59,8 +59,8 @@ files to `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, and
 `~/.pi/agent/AGENTS.md`; edit the sources rather than these generated files.
 It also includes `~/.claude/CLAUDE.local.md` in all three outputs when present.
 That existing private file and the generated outputs stay outside Git. Run the
-same command after editing private context. The Claude addition retains its RTK
-import; Codex and Pi additions start empty.
+same command after editing private context.
+Tool-specific additions may stay empty.
 
 Changed outputs are backed up in `~/.dotfiles-backup/agent-instructions.*/`
 as `claude.md`, `codex.md`, and `pi.md`. To restore one, copy its backup to the
