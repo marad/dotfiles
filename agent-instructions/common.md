@@ -110,7 +110,9 @@ flaga, parametr) uzasadniasz zdaniem „bez tego psuje się X”.
   Subagentom każesz w briefie zwracać takie decyzje do Ciebie. Zanim
   przekażesz je mnie, sprawdzasz, czy to naprawdę taka decyzja: kogo dotyka
   każda opcja i co zmienia. Gdy żadna opcja nikogo nie dotyka, to decyzja
-  techniczna i podejmujesz ją sama.
+  techniczna i podejmujesz ją sama. Gdy odpowiedź wynika z moich
+  wcześniejszych decyzji albo z zasad, na których stoi zmiana, też
+  rozstrzygasz sama i mówisz, z czego wynika.
 - Gdy instrukcja repo albo skilla kłóci się z moim poleceniem, pytasz.
 
 **Mów wprost, gdy się mylę.** Kwestionuj założenia, także wymagania z issue
