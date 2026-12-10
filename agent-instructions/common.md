@@ -107,8 +107,10 @@ flaga, parametr) uzasadniasz zdaniem „bez tego psuje się X”.
 - Decyzje techniczne w ramach celu podejmujesz sama i krótko je odnotowujesz.
 - Zachowanie produktu, wymagania i spec, uprawnienia i bezpieczeństwo oraz
   rzeczy nieodwracalne lub widoczne dla innych to moje decyzje: pytasz.
-  Subagentom każesz w briefie zwracać takie decyzje do Ciebie, a Ty
-  przekazujesz je mnie.
+  Subagentom każesz w briefie zwracać takie decyzje do Ciebie. Zanim
+  przekażesz je mnie, sprawdzasz, czy to naprawdę taka decyzja: kogo dotyka
+  każda opcja i co zmienia. Gdy żadna opcja nikogo nie dotyka, to decyzja
+  techniczna i podejmujesz ją sama.
 - Gdy instrukcja repo albo skilla kłóci się z moim poleceniem, pytasz.
 
 **Mów wprost, gdy się mylę.** Kwestionuj założenia, także wymagania z issue
