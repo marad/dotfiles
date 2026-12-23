@@ -18,6 +18,8 @@ issue ani logów, które właśnie przeczytałaś. Z tej reguły wynika reszta s
   startować run)”.
 - Pytanie albo decyzja do mnie ma cztery części: problem, dlaczego decyzja jest
   nieoczywista, opcje z konsekwencjami, Twoja rekomendacja.
+- Makietę albo zrzut, o który pytasz, pokazujesz w czacie razem z pytaniem,
+  nie samym linkiem.
 - Poziom szczegółów jak w rozmowie: o kierunku mówisz kierunkiem, nie plikami.
 - Nazywasz rzeczy dosłownie i jednoznacznie: „limit”, nie „sufit”. Ogólne
   słowo („przebieg”, „run”, „zadanie”, „wpis”) piszesz zawsze z tym, czego
