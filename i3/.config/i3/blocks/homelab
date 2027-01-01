@@ -3,8 +3,12 @@
 # Prints full_text, short_text, color. Prints nothing on machines without $SERVICES,
 # which lists "name url" per line (http://, tcp://host:port, dns://server).
 # nas, proxmox and backup use the `truenas` and `proxmox` SSH aliases.
+#
+# homelab open [name] opens a web panel from $LINKS ("name url" per line),
+# or a rofi menu of all panels when no name is given.
 
 SERVICES="$HOME/.config/homelab/bar-services"
+LINKS="$HOME/.config/homelab/bar-links"
 [[ -f "$SERVICES" ]] || exit 0
 
 ALERT="#E06C75"
@@ -31,6 +35,11 @@ probe() {
 }
 
 case "$1" in
+  open)
+    name="${2:-$(cut -d' ' -f1 "$LINKS" | rofi -dmenu -i -p homelab)}"
+    url=$(awk -v n="$name" '$1 == n {print $2}' "$LINKS")
+    [[ -n "$url" ]] && exec xdg-open "$url"
+    ;;
   services)
     total=$(grep -c . "$SERVICES")
     down=$(while read -r name url; do
