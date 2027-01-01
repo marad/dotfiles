@@ -129,7 +129,7 @@ make_bar() {
   }'
 }
 
-full=" $ICON"; short=" $ICON"; windows=0
+full=" $ICON"; short=" $ICON"; windows=0; rows=""
 for window in primary_window secondary_window; do
   used=$(jq -r ".rate_limit.$window.used_percent // empty" "$CACHE")
   [[ -n "$used" ]] || continue
@@ -138,7 +138,9 @@ for window in primary_window secondary_window; do
   percent=$(awk -v u="$used" 'BEGIN { printf "%d", u + 0.5 }')
   color=$(fill_color "$used")
   name=$(window_label "$length")
-  bar=$(make_bar "$used" "$(elapsed_frac "$reset" "$length")" "$color")
+  elapsed=$(elapsed_frac "$reset" "$length")
+  rows+=$(printf '\t%s\t%s\t%s\t%s' "$name" "$percent" "$elapsed" "$color")$'\n'
+  bar=$(make_bar "$used" "$elapsed" "$color")
   full+=$(printf ' %s %s <span foreground="%s">%d%%</span>' "$name" "$bar" "$color" "$percent")
   short+=$(printf '%s%d%%' "$([[ $windows -eq 0 ]] && echo ' ' || echo '/')" "$percent")
   ((windows += 1))
@@ -148,6 +150,11 @@ if (( windows == 0 )); then
   echo "$ICON n/d"
   echo "$ICON"
   echo "$STALE"
+  exit 0
+fi
+
+if [[ "${USAGE_FORMAT:-}" == rows ]]; then
+  printf '%s\t%s\n%s' "$LABEL" "$stale" "$rows"
   exit 0
 fi
 

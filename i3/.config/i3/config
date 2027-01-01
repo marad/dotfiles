@@ -1,11 +1,6 @@
 # i3 config file (v4)
 # Please see https://i3wm.org/docs/userguide.html for a complete reference!
 
-set $bg-color #2f343f
-set $inactive-bg-color #2f343f
-set $text-color #f3f4f5
-set $inactive-text-color #676e7d
-set $urgent-bg-color #e53935
 set $focused-border #5294e2
 
 set $mod Mod4
@@ -193,23 +188,7 @@ set $narrow 400
 bindsym $mod+n gaps horizontal current toggle $narrow
 
 # --- Bar ---
-bar {
-    position top
-    tray_output primary
-    tray_padding 3
-    height 32
-    status_command i3blocks -c ~/.config/i3/i3blocks.conf
-    font pango:Symbols Nerd Font, DejaVu Sans Mono, JetBrainsMono Nerd Font, Weather Icons 12
-
-    colors {
-        background $bg-color
-        statusline #aaaaaa
-
-        focused_workspace $bg-color $bg-color $text-color
-        inactive_workspace $inactive-bg-color $inactive-bg-color $inactive-text-color
-        urgent_workspace $urgent-bg-color $urgent-bg-color $text-color
-    }
-}
+exec_always --no-startup-id ~/.config/i3/polybar-launch
 
 # --- Machine-specific config ---
 include ~/.config/i3/local.conf

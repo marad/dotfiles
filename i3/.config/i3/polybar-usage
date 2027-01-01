@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Renders an AI usage script as bars stacked in two rows.
+# Rows overlap in x: after each row a negative offset moves the cursor back.
+# polybar.ini fonts: %{T4}, %{T5} draw the upper and lower row (glyph width CW),
+# %{T6}, %{T7} the elapsed-time marker in that row (glyph width MW).
+
+USAGE_FORMAT=rows "$@" | awk -F'\t' -v CW=7 -v MW=4 -v CELLS=10 '
+  function rep(s, n,   r) { while (n-- > 0) r = r s; return r }
+  function off(px) { return px ? "%{O" px "px}" : "" }
+  # Line of px >= CW pixels: whole glyphs, then one more overlapping the previous.
+  function line(px,   rest) {
+    rest = px % CW
+    return rep("━", int(px / CW)) (rest ? off(rest - CW) "━" : "")
+  }
+  function bar(pct, elapsed, color, row,   w, fill, x, out, track) {
+    w = CW * CELLS
+    track = "%{F#3A3F4B}"
+    color = "%{F" color "}"
+    fill = int(pct * w / 100 + 0.5)
+    if (fill > w) fill = w
+    if (pct > 0 && fill == 0) fill = 1
+    if (fill == 0) out = track line(w) off(-w)
+    else if (fill < CW) out = color line(CW) off(fill - CW) track line(w - fill) off(-w)
+    else out = track line(w) off(-w) color line(fill) off(-fill)
+    if (elapsed < 0) return out off(w)
+    x = int(elapsed * (w - 1) - MW / 2 + 0.5)
+    return out off(x) "%{F#61AFEF}%{T" 6 + row "}┃%{T" 4 + row "}" off(w - x - MW)
+  }
+  NR == 1 {
+    if (NF < 2) { gsub(/<[^>]*>|\342\200\213/, ""); print; exit }
+    dim = $2 ? "#606060" : ""
+    printf "%%{F%s}%s%%{F-}", dim ? dim : "#ABB2BF", $1
+    next
+  }
+  {
+    if (NR == 2 || $1 != group) {
+      group = $1; row = 0
+      printf "%s", off(NR > 2 ? 12 : group != "" ? 10 : 6) (group != "" ? "%{F#ABB2BF}" group "%{F-}" off(6) : "")
+    }
+    color = dim ? dim : $5
+    if (row) printf "%s", off(-width)
+    width = (length($2) + 1 + CELLS + 1 + 4) * CW
+    printf "%%{T%d}%%{F#7F8796}%s %s %%{F%s}%4s%%{F-}%%{T-}", 4 + row, $2, bar($3, $4, color, row), color, $3 "%"
+    row++
+  }
+  END { print "" }'

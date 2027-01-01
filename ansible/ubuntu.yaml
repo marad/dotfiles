@@ -35,6 +35,7 @@
           - feh
           - picom
           - i3blocks
+          - polybar
           - libsecret-tools
           - waybar
           - grim

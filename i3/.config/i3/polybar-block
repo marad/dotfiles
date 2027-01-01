@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Runs an i3blocks script (full_text, short_text, color) and prints it as polybar markup.
+
+mapfile -t out < <("$@")
+text="${out[0]:-}"
+color="${out[2]:-}"
+[[ -n "$text" && -n "$color" ]] && text="%{F$color}$text%{F-}"
+echo "$text"

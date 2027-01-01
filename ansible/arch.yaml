@@ -55,6 +55,7 @@
           - rofi
           # --- i3 (X11) ---
           - i3blocks
+          - polybar
           - libsecret
           - picom
           - feh

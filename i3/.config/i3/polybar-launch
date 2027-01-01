@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Runs one polybar per monitor and restarts them when outputs change
+# (polybar exits when its monitor disappears, e.g. on suspend/resume).
+
+start_bars() {
+  local line bar
+  pkill -u "$UID" -x polybar
+  while pgrep -u "$UID" -x polybar >/dev/null; do sleep 0.1; done
+
+  while read -r line; do
+    [[ "$line" =~ ^([^:]+):\ [0-9]+x ]] || continue
+    bar=side; [[ "$line" == *"(primary)"* ]] && bar=main
+    MONITOR="${BASH_REMATCH[1]}" polybar -q -c ~/.config/i3/polybar.ini "$bar" &
+  done < <(polybar --list-monitors)
+}
+
+start_bars
+i3-msg -t subscribe -m '["output"]' | while read -r _; do
+  while read -r -t 1 _; do :; done
+  start_bars
+done

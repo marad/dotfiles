@@ -133,7 +133,7 @@ make_bar() {
 render_group() {
   local tag="$1" b5="$2" b7="$3"
   local g_full="" g_short="" count=0
-  local spec id label len used reset percent color bar
+  local spec id label len used reset percent color bar elapsed
 
   for spec in "$b5:5h:18000" "$b7:7d:604800"; do
     IFS=: read -r id label len <<<"$spec"
@@ -142,7 +142,9 @@ render_group() {
     reset=$(jq -r --arg id "$id" '.buckets[$id].reset // ""' "$CACHE")
     percent=$(awk -v u="$used" 'BEGIN { printf "%d", u + 0.5 }')
     color=$(fill_color "$used")
-    bar=$(make_bar "$used" "$(elapsed_frac "$reset" "$len")" "$color")
+    elapsed=$(elapsed_frac "$reset" "$len")
+    rows+=$(printf '%s\t%s\t%s\t%s\t%s' "$tag" "$label" "$percent" "$elapsed" "$color")$'\n'
+    bar=$(make_bar "$used" "$elapsed" "$color")
     g_full+=$(printf ' %s %s <span foreground="%s">%d%%</span>' "$label" "$bar" "$color" "$percent")
     g_short+=$(printf '%s%d%%' "$([[ $count -eq 0 ]] && echo '' || echo '/')" "$percent")
     ((count += 1))
@@ -154,7 +156,7 @@ render_group() {
   return 0
 }
 
-full=" $ICON"; short=" $ICON"; groups=0
+full=" $ICON"; short=" $ICON"; groups=0; rows=""
 for grp in "G:gemini-5h:gemini-weekly" "3P:3p-5h:3p-weekly"; do
   IFS=: read -r tag b5 b7 <<<"$grp"
   if render_group "$tag" "$b5" "$b7"; then
@@ -169,6 +171,11 @@ if (( groups == 0 )); then
   echo "$ICON n/d"
   echo "$ICON"
   echo "$STALE"
+  exit 0
+fi
+
+if [[ "${USAGE_FORMAT:-}" == rows ]]; then
+  printf '%s\t%s\n%s' "$LABEL" "$stale" "$rows"
   exit 0
 fi
 

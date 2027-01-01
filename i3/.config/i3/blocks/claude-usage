@@ -29,6 +29,7 @@
 #   CLAUDE_USAGE_CRIT       utilization fraction for red       (default 0.9)
 #
 # Output follows the i3blocks protocol: full_text, short_text, color.
+# USAGE_FORMAT=rows prints raw values for polybar-usage instead.
 
 set -uo pipefail
 
@@ -171,6 +172,14 @@ fi
 p5=$(pct "$U5"); p7=$(pct "$U7")
 fc5=$(fill_color "$U5"); fc7=$(fill_color "$U7")
 e5=$(elapsed_frac "$R5" "$WIN_5H"); e7=$(elapsed_frac "$R7" "$WIN_7D")
+
+if [[ "${USAGE_FORMAT:-}" == rows ]]; then
+  printf '%s\t%s\n' "$LABEL" "$stale"
+  printf '\t5h\t%s\t%s\t%s\n' "$p5" "$e5" "$fc5"
+  printf '\t7d\t%s\t%s\t%s\n' "$p7" "$e7" "$fc7"
+  exit 0
+fi
+
 bar5=$(make_bar "$U5" "$e5" "$fc5"); bar7=$(make_bar "$U7" "$e7" "$fc7")
 mark=""; (( stale )) && mark="·"   # trailing dot marks cached/stale data
 
